@@ -24,3 +24,26 @@ jobs:
           (cd "$fixture" && bash "$GITHUB_WORKSPACE/tools/scripts/verify.sh" --scan-only) > scan.log 2>&1 || status=$?
           test "$status" -eq 1
           grep -F 'Em dash detected in: violation.txt' scan.log
+
+  cli-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/cli/go.mod
+          cache: false
+      - name: Check help and version without generated manifests
+        shell: bash
+        run: |
+          isolated=$(mktemp -d)
+          (cd tools/cli && go build -o "$isolated/pontifex" .)
+          cd "$isolated"
+          for option in --help -h help; do
+            ./pontifex "$option" | grep -F Usage:
+          done
+          ./pontifex --version | grep -F "$(go env GOOS)/$(go env GOARCH)"
+          if ./pontifex unknown > unknown.out 2> unknown.err; then
+            exit 1
+          fi
+          grep -F 'Unknown command:' unknown.err
