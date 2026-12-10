@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 )
 
 func printUsage() {
@@ -19,6 +20,7 @@ func printUsage() {
 	fmt.Println("  chaos-sim     Simulate failure and blast radius of a sovereign region partition")
 	fmt.Println("  audit-chain   Verify SHA-256 block hash continuity of the zero-trust audit ledger")
 	fmt.Println("  version       Display Pontifex CLI version and build metadata")
+	fmt.Println("  help          Show this usage (also -h or --help)")
 }
 
 func main() {
@@ -29,16 +31,28 @@ func main() {
 
 	command := os.Args[1]
 
+	switch command {
+	case "help", "-h", "--help":
+		printUsage()
+		return
+	case "version", "--version":
+		fmt.Printf("pontifex v1.0.0 (%s/%s) OpenTofu-native fabric hypervisor\n", runtime.GOOS, runtime.GOARCH)
+		return
+	case "cidr-tree", "verify-pki", "chaos-sim", "audit-chain", "inspect":
+		// These commands require generated manifests.
+	default:
+		fmt.Fprintf(os.Stderr, "Unknown command: %s\n\n", command)
+		printUsage()
+		os.Exit(1)
+	}
+
 	manifestDir, err := FindManifestDir()
-	if err != nil && command != "version" && command != "help" {
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 
 	switch command {
-	case "version":
-		fmt.Println("pontifex v1.0.0 (darwin/arm64) OpenTofu-native fabric hypervisor")
-
 	case "cidr-tree":
 		manifestPath := filepath.Join(manifestDir, "supernet_manifest.json")
 		manifest, err := LoadSupernetManifest(manifestPath)
@@ -130,12 +144,5 @@ func main() {
 		fmt.Printf("Tamper-Evident Audit Ledger  : %d verified blocks (Intact: %t)\n", blockCount, auditValid)
 		fmt.Println("================================================================================")
 
-	case "help":
-		printUsage()
-
-	default:
-		fmt.Fprintf(os.Stderr, "Unknown command: %s\n\n", command)
-		printUsage()
-		os.Exit(1)
 	}
 }
