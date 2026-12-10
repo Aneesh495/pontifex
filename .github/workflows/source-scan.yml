@@ -1,0 +1,26 @@
+name: Source scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  source-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan clean checkout
+        run: bash tools/scripts/verify.sh --scan-only
+      - name: Require a violation to fail
+        run: |
+          fixture=$(mktemp -d)
+          printf '\342\200\224\n' > "$fixture/violation.txt"
+          status=0
+          (cd "$fixture" && bash "$GITHUB_WORKSPACE/tools/scripts/verify.sh" --scan-only) > scan.log 2>&1 || status=$?
+          test "$status" -eq 1
+          grep -F 'Em dash detected in: violation.txt' scan.log

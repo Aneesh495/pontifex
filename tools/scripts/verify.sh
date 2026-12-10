@@ -12,29 +12,33 @@ echo -e "${BLUE}================================================================
 
 # Step 1: Em Dash Absence Assertion (Zero tolerance)
 echo -n "[1/7] Scanning codebase for forbidden em dashes... "
-EM_DASH_COUNT=$(python3 -c "
+python3 <<'PY_SCAN'
 import os
-count = 0
-for root, dirs, files in os.walk('.'):
-    if any(p in root for p in ['.git', '.terraform', '.generated', 'bin']):
-        continue
-    for f in files:
-        p = os.path.join(root, f)
-        try:
-            with open(p, 'rb') as fp:
-                if b'\xe2\x80\x94' in fp.read():
-                    count += 1
-                    print(f'Em dash detected in: {p}')
-        except Exception:
-            pass
-print(count)
-")
+import sys
+from pathlib import Path
 
-if [ "$EM_DASH_COUNT" -gt 0 ]; then
-    echo -e "${RED}FAILED (Detected forbidden em dash in codebase)${NC}"
-    exit 1
-fi
+skip = {".git", ".terraform", ".generated", "bin"}
+
+def scan_error(exc):
+    raise exc
+
+violations = []
+for root, dirs, files in os.walk(".", onerror=scan_error):
+    dirs[:] = sorted(set(dirs) - skip)
+    for name in sorted(files):
+        path = Path(root, name)
+        if path.is_file() and b"\xe2\x80\x94" in path.read_bytes():
+            violations.append(path)
+
+for path in violations:
+    print(f"Em dash detected in: {path}", file=sys.stderr)
+sys.exit(bool(violations))
+PY_SCAN
 echo -e "${GREEN}PASSED (0 em dashes)${NC}"
+
+if [[ "${1:-}" == "--scan-only" ]]; then
+    exit 0
+fi
 
 # Step 2: OpenTofu Format Check
 echo -n "[2/7] Running OpenTofu format check... "
