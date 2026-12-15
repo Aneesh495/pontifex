@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Scan clean checkout
         run: bash tools/scripts/verify.sh --scan-only
+      - name: Reject invalid verification arguments before invoking OpenTofu
+        run: bash tools/scripts/test_verify_args.sh
       - name: Require a violation to fail
         run: |
           fixture=$(mktemp -d)
