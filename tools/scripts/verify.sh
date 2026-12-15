@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if (( $# > 1 )) || { (( $# == 1 )) && [[ "$1" != "--scan-only" ]]; }; then
+    printf 'Usage: %s [--scan-only]\n' "$0" >&2
+    exit 2
+fi
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
