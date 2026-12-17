@@ -72,10 +72,12 @@ echo -e "${GREEN}Go test harness passed${NC}"
 
 # Step 7: CLI Audit and Inspection Pass
 echo "[7/7] Running Pontifex CLI verification pass..."
-(cd tools/cli && go build -o pontifex .)
-./tools/cli/pontifex audit-chain
-./tools/cli/pontifex verify-pki | tail -n 5
-rm -f ./tools/cli/pontifex
+work="$(mktemp -d "${TMPDIR:-/tmp}/pontifex-verify.XXXXXX")"
+trap 'rm -rf -- "$work"' EXIT
+cli="$work/pontifex"
+(cd tools/cli && go build -o "$cli" .)
+"$cli" audit-chain
+"$cli" verify-pki | tail -n 5
 echo -e "${GREEN}CLI verification passed${NC}"
 
 echo -e "${GREEN}================================================================================${NC}"
